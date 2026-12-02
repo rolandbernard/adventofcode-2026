@@ -1,7 +1,8 @@
 use std::io::{Read, stdin};
 
+const ORDER: [char; 6] = ['r', 'o', 'y', 'g', 'b', 'v'];
+
 fn main() {
-    const ORDER: [char; 6] = ['r', 'o', 'y', 'g', 'b', 'v'];
     let mut input = String::new();
     stdin().read_to_string(&mut input).unwrap();
     let mut avail = [0; 6];
@@ -11,16 +12,12 @@ fn main() {
         }
     }
     let mut pos = 0;
-    'outer: loop {
-        for i in 0..6 {
-            let idx = ((pos % 6) + 6 - i) % 6;
-            if avail[idx] != 0 {
-                avail[idx] -= 1;
-                pos += 6 - i;
-                continue 'outer;
-            }
-        }
-        break;
+    while let Some((i, idx)) = (0..6)
+        .map(|i| (i, ((pos % 6) + 6 - i) % 6))
+        .find(|&(_, idx)| avail[idx] != 0)
+    {
+        avail[idx] -= 1;
+        pos += 6 - i;
     }
-    println!("Result: {}", pos);
+    println!("Result: {pos}");
 }
