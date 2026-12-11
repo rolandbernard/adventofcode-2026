@@ -1,41 +1,9 @@
-use std::io::stdin;
+use crate::common::{Cond, Inst};
 
-enum Cond {
-    Always,
-    IfLt(i64),
-    IfGt(i64),
-}
-
-enum Inst {
-    Add(i64),
-    Sub(i64),
-}
+mod common;
 
 fn main() {
-    let insts = stdin()
-        .lines()
-        .map(|line| {
-            let line = line.unwrap();
-            let (_, inst) = line.split_once(" = ").unwrap();
-            let (op, cond) = inst.split_once(" if acc ").unwrap_or((inst, ""));
-            (
-                (if let Some(imm) = op.strip_prefix("acc + ") {
-                    Inst::Add(imm.parse().unwrap())
-                } else if let Some(imm) = op.strip_suffix(" - acc") {
-                    Inst::Sub(imm.parse().unwrap())
-                } else {
-                    unreachable!()
-                }),
-                (if let Some(imm) = cond.strip_prefix("< ") {
-                    Cond::IfLt(imm.parse().unwrap())
-                } else if let Some(imm) = cond.strip_prefix("> ") {
-                    Cond::IfGt(imm.parse().unwrap())
-                } else {
-                    Cond::Always
-                }),
-            )
-        })
-        .collect::<Vec<_>>();
+    let insts = common::parse_input();
     let mut accs = vec![[2026, 2026]];
     for (inst, cond) in insts.into_iter().rev() {
         let mut prev_accs = Vec::new();
