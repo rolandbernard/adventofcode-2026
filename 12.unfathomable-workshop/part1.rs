@@ -8,36 +8,36 @@ use std::{
 fn solve_map_entry(
     start: [usize; 2],
     map: &[Vec<char>],
-    part_size: usize,
-    parts: &HashMap<char, HashMap<[usize; 2], Vec<([usize; 2], usize)>>>,
+    tile: usize,
+    tiles: &HashMap<char, HashMap<[usize; 2], Vec<([usize; 2], usize)>>>,
 ) -> Vec<([usize; 2], usize)> {
-    let size = map.len() * part_size;
+    let size = map.len() * tile;
     let mut dists = HashMap::from([(start, 0)]);
     let mut queue = BinaryHeap::from([(Reverse(0), start)]);
     while let Some((Reverse(dist), [i, j])) = queue.pop() {
         if dists[&[i, j]] == dist {
-            let [li, lj] = [i / part_size, j / part_size];
-            let [si, sj] = [i % part_size, j % part_size];
+            let [li, lj] = [i / tile, j / tile];
+            let [si, sj] = [i % tile, j % tile];
             let mut new_pos = Vec::new();
-            for ([si, sj], steps) in &parts[&map[li][lj]][&[si, sj]] {
-                new_pos.push(([li * part_size + si, lj * part_size + sj], dist + steps));
+            for ([si, sj], steps) in &tiles[&map[li][lj]][&[si, sj]] {
+                new_pos.push(([li * tile + si, lj * tile + sj], dist + steps));
             }
             if si == 0 && i != 0 {
                 new_pos.push(([i - 1, j], dist + 1));
             }
-            if si == part_size - 1 && i != size - 1 {
+            if si == tile - 1 && i != size - 1 {
                 new_pos.push(([i + 1, j], dist + 1));
             }
             if sj == 0 && j != 0 {
                 new_pos.push(([i, j - 1], dist + 1));
             }
-            if sj == part_size - 1 && j != size - 1 {
+            if sj == tile - 1 && j != size - 1 {
                 new_pos.push(([i, j + 1], dist + 1));
             }
             for ([i, j], dist) in new_pos {
-                let [li, lj] = [i / part_size, j / part_size];
-                let [si, sj] = [i % part_size, j % part_size];
-                if parts[&map[li][lj]].contains_key(&[si, sj]) {
+                let [li, lj] = [i / tile, j / tile];
+                let [si, sj] = [i % tile, j % tile];
+                if tiles[&map[li][lj]].contains_key(&[si, sj]) {
                     let entry = dists.entry([i, j]).or_insert(usize::MAX);
                     if dist < *entry {
                         *entry = dist;
@@ -57,18 +57,23 @@ fn solve_map_entry(
 
 fn solve_map(
     map: &[Vec<char>],
-    part_size: usize,
-    parts: &HashMap<char, HashMap<[usize; 2], Vec<([usize; 2], usize)>>>,
+    tile_size: usize,
+    tiles: &HashMap<char, HashMap<[usize; 2], Vec<([usize; 2], usize)>>>,
 ) -> HashMap<[usize; 2], Vec<([usize; 2], usize)>> {
-    let size = map.len() * part_size;
+    let size = map.len() * tile_size;
     let mut res = HashMap::new();
-    for [i, j] in
-        (0..map.len()).flat_map(|x| [[0, x], [map.len() - 1, x], [x, 0], [x, map.len() - 1]])
-    {
-        for [si, sj] in parts[&map[i][j]].keys() {
-            let [i, j] = [i * part_size + si, j * part_size + sj];
+    for [i, j] in (0..map.len() - 1).flat_map(|x| {
+        [
+            [0, x],
+            [x, map.len() - 1],
+            [map.len() - 1 - x, 0],
+            [map.len() - 1, map.len() - 1 - x],
+        ]
+    }) {
+        for [si, sj] in tiles[&map[i][j]].keys() {
+            let [i, j] = [i * tile_size + si, j * tile_size + sj];
             if i == 0 || i == size - 1 || j == 0 || j == size - 1 {
-                let sol = solve_map_entry([i, j], map, part_size, parts);
+                let sol = solve_map_entry([i, j], map, tile_size, tiles);
                 if !sol.is_empty() {
                     res.insert([i, j], sol);
                 }
@@ -102,7 +107,15 @@ fn main() {
         }
         size *= maps.values().next().unwrap().len();
         sols = new_sols;
-        println!("{:?}", sols[&'T']);
     }
-    println!("Result: {}", 42);
+    println!(
+        "Result: {}",
+        sols[&'T']
+            .iter()
+            .flat_map(|(s, m)| m.iter().map(move |(e, v)| (s, e, v)))
+            .filter(|(s, e, _)| s[1] == 0 && e[1] == size - 1)
+            .map(|(_, _, v)| v)
+            .min()
+            .unwrap()
+    );
 }
